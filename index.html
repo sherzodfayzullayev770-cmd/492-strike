@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070a10">
+  <meta name="description" content="492 Strike — Counter-Strike 1.6 ruhidagi brauzer o'yini. Kompyuter va telefonda o'ynash mumkin.">
+  <title>492 Strike — Brauzerda CS 1.6 ruhidagi jang</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="492 Strike o'yin maydoni"></canvas>
+
+  <!-- ======================= HUD ======================= -->
+  <div id="hud" class="hud hidden">
+    <div class="radar-wrap" id="radar-wrap">
+      <canvas id="radar" width="220" height="220" aria-label="Radar"></canvas>
+    </div>
+
+    <div class="scoreboard" id="scoreboard" aria-live="polite">
+      <div class="score-row">
+        <span class="team ct" id="team-ct">CT <b id="ct-score">0</b></span>
+        <span class="score-sep">:</span>
+        <span class="team t" id="team-t"><b id="t-score">0</b> T</span>
+      </div>
+      <div class="round-row">
+        <span id="round-label">ROUND 1</span>
+        <span class="dot">•</span>
+        <span id="round-timer">1:30</span>
+      </div>
+    </div>
+
+    <div class="hud-right" id="hud-right">
+      <div class="money-box" title="Pul">
+        <span class="money-label">PUL</span>
+        <strong id="money">$800</strong>
+      </div>
+      <div class="top-buttons">
+        <button id="btn-buy" class="hud-btn accent" type="button" title="Xarid menyusi (B)">XARID <kbd>B</kbd></button>
+        <button id="btn-sound" class="hud-btn icon" type="button" title="Ovozni yoqish / o'chirish" aria-label="Ovozni yoqish yoki o'chirish">&#9835;</button>
+        <button id="btn-pause" class="hud-btn icon" type="button" title="Pauza (Esc)" aria-label="Pauza">II</button>
+      </div>
+    </div>
+
+    <div id="killfeed" class="killfeed" aria-live="polite"></div>
+
+    <!-- Crosshair -->
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+      <span id="hitmarker" class="hitmarker"><i></i><i></i></span>
+    </div>
+    <div id="aim-label" class="aim-label hidden"><span id="aim-name">Aziz</span><span class="aim-sep">•</span><span id="aim-hp">100 HP</span></div>
+
+    <div id="reload-indicator" class="reload-indicator hidden">
+      <div class="reload-label">QAYTA O'QLASH...</div>
+      <div class="reload-track"><div id="reload-fill" class="reload-fill"></div></div>
+    </div>
+
+    <div id="hint" class="hint hidden" role="status"></div>
+
+    <div class="hp-box" id="hp-box">
+      <div class="hp-top">
+        <span class="hp-icon">&#10010;</span>
+        <span class="hp-label">HP</span>
+        <strong id="hp-value">100</strong>
+      </div>
+      <div class="bar"><div id="hp-bar" class="bar-fill"></div></div>
+    </div>
+
+    <div class="ammo-box" id="ammo-box">
+      <div class="weapon-name" id="weapon-name">DEAGLE</div>
+      <div class="ammo-line">
+        <strong id="ammo-mag">7</strong>
+        <span class="ammo-sep">/</span>
+        <span id="ammo-reserve">21</span>
+      </div>
+    </div>
+
+    <div id="round-banner" class="round-banner hidden" aria-live="polite">
+      <div id="banner-title" class="banner-title"></div>
+      <div id="banner-sub" class="banner-sub"></div>
+    </div>
+
+    <!-- ============ Touch controls (phones / tablets) ============ -->
+    <div id="touch-ui" class="touch-ui">
+      <div id="joystick-zone" class="joystick-zone" aria-label="Harakat joysticki">
+        <span class="joy-label" id="joy-label">HARAKAT</span>
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="t-switch" class="t-btn switch" type="button" aria-label="Qurolni almashtirish">
+          <span class="t-btn-small">QUROL</span>
+          <span id="t-switch-name" class="t-btn-main">DEAGLE</span>
+        </button>
+        <button id="t-reload" class="t-btn reload" type="button" aria-label="Qayta o'qlash">
+          <span class="t-btn-small">QAYTA</span>
+          <span class="t-btn-main">O'QLASH</span>
+        </button>
+        <button id="t-fire" class="t-btn fire" type="button" aria-label="Otish">OTISH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= MAIN MENU ======================= -->
+  <section id="menu" class="overlay" aria-label="Asosiy menyu">
+    <div class="panel menu-panel">
+      <div class="brand">
+        <span class="brand-num">492</span>
+        <span class="brand-word">STRIKE</span>
+      </div>
+      <p class="tagline">Counter-Strike 1.6 ruhidagi brauzer jangi &middot; 3 botga qarshi</p>
+
+      <div class="team-pick" role="group" aria-label="Jamoa tanlash">
+        <button class="team-card ct selected" type="button" data-team="CT" aria-pressed="true">
+          <span class="team-badge">CT</span>
+          <span class="team-text"><strong>Counter-Terrorist</strong><small>Himoyachi &middot; ko'k jamoa</small></span>
+        </button>
+        <button class="team-card t" type="button" data-team="T" aria-pressed="false">
+          <span class="team-badge">T</span>
+          <span class="team-text"><strong>Terrorist</strong><small>Hujumchi &middot; olovrang jamoa</small></span>
+        </button>
+      </div>
+
+      <button id="btn-start" class="btn primary big" type="button">Boshlash</button>
+
+      <div class="controls-help">
+        <div class="help-col">
+          <h4>Kompyuter</h4>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> harakat &middot; sichqoncha qarash &middot; chap tugma otish &middot; <kbd>R</kbd> qayta o'qlash &middot; <kbd>1</kbd>/<kbd>2</kbd> qurol &middot; <kbd>B</kbd> xarid &middot; <kbd>Esc</kbd> pauza</p>
+        </div>
+        <div class="help-col">
+          <h4>Telefon</h4>
+          <p>Chapda <b>joystick</b> &mdash; harakat. O'ng tomonda barmoq bilan <b>sudrang</b> &mdash; qarash. <b>OTISH</b>, <b>QAYTA O'QLASH</b> va <b>QUROL</b> tugmalari ekranda.</p>
+        </div>
+      </div>
+      <p class="first-to">Maqsad: 7 raundda birinchi bo'lib g'alaba qozoning. G'olib raundga <b>$3250</b>, har bir o'ldirishga <b>$300</b> olasiz.</p>
+    </div>
+  </section>
+
+  <!-- ======================= BUY MENU ======================= -->
+  <section id="buy" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="buy-title">
+    <div class="panel buy-panel">
+      <header class="buy-head">
+        <div>
+          <p class="eyebrow">RAUND BOSHI</p>
+          <h2 id="buy-title">Xarid</h2>
+        </div>
+        <div class="buy-money">Pul: <strong id="buy-money">$800</strong></div>
+      </header>
+
+      <div class="buy-timer-row">
+        <span>Xarid vaqti: <strong id="buy-timer">6s</strong></span>
+        <div class="buy-timer-track"><div id="buy-timer-fill" class="buy-timer-fill"></div></div>
+      </div>
+
+      <div class="weapon-grid">
+        <article class="weapon-card" data-weapon="deagle">
+          <div class="w-top">
+            <div class="w-icon deagle" aria-hidden="true">
+              <svg viewBox="0 0 160 64"><path d="M10 18h96l24 8-3 12h-54l-10 24H38l7-24H10z"/><path d="M25 12h58v5H25z" opacity=".55"/></svg>
+            </div>
+            <div class="w-title">
+              <h3>Desert Eagle <span class="w-slot">1</span></h3>
+              <p class="w-desc">Kuchli pistolet. 2 ta o'q bilan botni yiqitadi, boshga aniq o'q bir zumda.</p>
+            </div>
+          </div>
+          <div class="w-stats">
+            <div class="stat"><span>Zarar</span><div class="stat-bar"><i style="width:86%"></i></div><b>52</b></div>
+            <div class="stat"><span>O'q</span><div class="stat-bar"><i style="width:24%"></i></div><b>7 / 21</b></div>
+            <div class="stat"><span>Tezlik</span><div class="stat-bar"><i style="width:45%"></i></div><b>O'rtacha</b></div>
+          </div>
+          <button class="btn buy-btn" type="button" data-buy="deagle">Sotib olish &middot; $700</button>
+        </article>
+
+        <article class="weapon-card" data-weapon="ak">
+          <div class="w-top">
+            <div class="w-icon ak" aria-hidden="true">
+              <svg viewBox="0 0 160 64"><path d="M6 25h22l10-8h22l6 8h36l4-5h12l2 5h30v5h10v8h-10v5h-30l-8 16h-12l6-16H70l-10 10H40l6-10H6z"/><rect x="32" y="14" width="26" height="4" opacity=".6"/></svg>
+            </div>
+            <div class="w-title">
+              <h3>AK-47 <span class="w-slot">2</span></h3>
+              <p class="w-desc">Avtomat. 3 ta o'q bilan botni yiqitadi. <b>Otish</b> tugmasini bosib turing.</p>
+            </div>
+          </div>
+          <div class="w-stats">
+            <div class="stat"><span>Zarar</span><div class="stat-bar"><i style="width:60%"></i></div><b>34</b></div>
+            <div class="stat"><span>O'q</span><div class="stat-bar"><i style="width:100%"></i></div><b>30 / 90</b></div>
+            <div class="stat"><span>Tezlik</span><div class="stat-bar"><i style="width:92%"></i></div><b>Yuqori</b></div>
+          </div>
+          <button class="btn buy-btn" type="button" data-buy="ak">Sotib olish &middot; $2700</button>
+        </article>
+      </div>
+
+      <footer class="buy-foot">
+        <span class="buy-hint"><kbd>B</kbd> yoki <kbd>Esc</kbd> &mdash; xaridni yopish</span>
+        <button id="btn-buy-close" class="btn ghost" type="button">Yopish va jangga</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ======================= PAUSE ======================= -->
+  <section id="pause" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="panel small-panel">
+      <p class="eyebrow">TANAFFUS</p>
+      <h2 id="pause-title">Pauza</h2>
+      <p class="muted">O'yin to'xtatildi. Davom etish uchun tugmani bosing.</p>
+      <div class="stack">
+        <button id="btn-resume" class="btn primary" type="button">Davom etish</button>
+        <button id="btn-restart" class="btn ghost" type="button">Qayta boshlash</button>
+        <button id="btn-pause-menu" class="btn ghost" type="button">Asosiy menyu</button>
+      </div>
+      <p class="mini-help"><b>WASD</b> harakat &middot; sichqoncha qarash &middot; <b>R</b> qayta o'qlash &middot; <b>1</b>/<b>2</b> qurol &middot; <b>B</b> xarid</p>
+    </div>
+  </section>
+
+  <!-- ======================= MATCH END ======================= -->
+  <section id="end" class="overlay modal hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="panel end-panel">
+      <p class="eyebrow" id="end-eyebrow">O'YIN TUGADI</p>
+      <h2 id="end-title">Siz g'olib bo'ldingiz!</h2>
+      <p class="end-score" id="end-score">CT 7 : 0 T</p>
+      <h3 class="stats-title">Hisob</h3>
+      <div class="stats-grid">
+        <div class="stat-cell"><span>Raundlar</span><strong id="end-rounds">7</strong></div>
+        <div class="stat-cell"><span>O'ldirishlar</span><strong id="end-kills">0</strong></div>
+        <div class="stat-cell"><span>O'limlar</span><strong id="end-deaths">0</strong></div>
+        <div class="stat-cell"><span>Aniqlik</span><strong id="end-acc">0%</strong></div>
+        <div class="stat-cell"><span>Bosh otish</span><strong id="end-headshots">0</strong></div>
+        <div class="stat-cell"><span>Pul</span><strong id="end-money">$0</strong></div>
+      </div>
+      <div class="row-buttons">
+        <button id="btn-again" class="btn primary" type="button">Qayta o'yin</button>
+        <button id="btn-end-menu" class="btn ghost" type="button">Asosiy menyu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="credit">SHERZOD FAYZULLAYEV CREATED</div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
