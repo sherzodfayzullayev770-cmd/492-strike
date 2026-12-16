@@ -1,0 +1,9 @@
+{
+  "name": "492-strike",
+  "version": "1.0.0",
+  "private": true,
+  "description": "492 Strike — Counter-Strike 1.6 uslubidagi brauzer o'yini (HTML + CSS + JavaScript, tashqi kutubxonalarsiz).",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs"
+  }
+}
